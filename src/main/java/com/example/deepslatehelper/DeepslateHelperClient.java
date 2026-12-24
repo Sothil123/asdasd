@@ -7,7 +7,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.block.Blocks;
@@ -42,14 +41,12 @@ public final class DeepslateHelperClient implements ClientModInitializer {
     private static void tick(Minecraft client) {
         while (toggleKey.consumeClick()) {
             enabled = !enabled;
-            sendStatus(client, enabled ? "채굴 보조 ON" : "채굴 보조 OFF");
         }
         while (stopKey.consumeClick()) {
             enabled = false;
-            sendStatus(client, "채굴 보조 정지");
         }
 
-        if (client.player == null || client.level == null || client.screen != null) {
+        if (client.player == null || client.level == null) {
             releaseAttack(client);
             return;
         }
@@ -70,11 +67,5 @@ public final class DeepslateHelperClient implements ClientModInitializer {
             client.options.keyAttack.setDown(false);
         }
         wasHoldingAttack = false;
-    }
-
-    private static void sendStatus(Minecraft client, String message) {
-        if (client.player != null) {
-            client.player.displayClientMessage(Component.literal("[Deepslate Helper] " + message), true);
-        }
     }
 }
