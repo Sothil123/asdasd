@@ -69,6 +69,7 @@ public final class DeepslateHelperClient implements ClientModInitializer {
         if (lookingAtDeepslate) {
             if (!modHolding) {
                 client.options.keyAttack.setDown(true);
+                client.options.keyUp.setDown(true);
                 modHolding = true;
             }
         } else {
@@ -80,6 +81,7 @@ public final class DeepslateHelperClient implements ClientModInitializer {
         if (modHolding) {
             if (client != null && client.options != null) {
                 client.options.keyAttack.setDown(false);
+                client.options.keyUp.setDown(false);
             }
             modHolding = false;
         }
