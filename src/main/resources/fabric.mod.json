@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "deepslate_helper",
+  "version": "${version}",
+  "name": "Deepslate Helper",
+  "description": "A client-side toggle helper that holds the normal attack input only while targeting cobbled deepslate.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.example.deepslatehelper.DeepslateHelperClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.4.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
