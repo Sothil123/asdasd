@@ -7,8 +7,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
 
 public final class DeepslateHelperClient implements ClientModInitializer {
@@ -73,8 +76,70 @@ public final class DeepslateHelperClient implements ClientModInitializer {
                 modHolding = true;
             }
         } else {
-            releaseIfHeld(client);
+            BlockPos target = findNearestDeepslate(client);
+            if (target != null) {
+                lookAtBlockSmoothly(client, target);
+                // 고개를 돌리는 동안에는 헛손질을 막기 위해 채굴은 잠시 멈추고 전진만 유지하거나 정지
+                if (modHolding) {
+                    client.options.keyAttack.setDown(false);
+                    client.options.keyUp.setDown(false);
+                    modHolding = false;
+                }
+            } else {
+                releaseIfHeld(client);
+            }
         }
+    }
+
+    private static BlockPos findNearestDeepslate(Minecraft client) {
+        BlockPos playerPos = client.player.blockPosition();
+        Vec3 eyePos = client.player.getEyePosition();
+        BlockPos nearest = null;
+        double bestDistSq = Double.MAX_VALUE;
+
+        int rangeH = 4;
+        int rangeDown = 1;
+        int rangeUp = 2;
+
+        for (int dx = -rangeH; dx <= rangeH; dx++) {
+            for (int dy = -rangeDown; dy <= rangeUp; dy++) {
+                for (int dz = -rangeH; dz <= rangeH; dz++) {
+                    BlockPos pos = playerPos.offset(dx, dy, dz);
+                    var state = client.level.getBlockState(pos);
+                    if (state.is(Blocks.COBBLED_DEEPSLATE) || state.is(Blocks.DEEPSLATE)) {
+                        double distSq = eyePos.distanceToSqr(Vec3.atCenterOf(pos));
+                        if (distSq < bestDistSq) {
+                            bestDistSq = distSq;
+                            nearest = pos;
+                        }
+                    }
+                }
+            }
+        }
+        return nearest;
+    }
+
+    private static void lookAtBlockSmoothly(Minecraft client, BlockPos target) {
+        Vec3 eyePos = client.player.getEyePosition();
+        Vec3 targetCenter = Vec3.atCenterOf(target);
+
+        double dx = targetCenter.x - eyePos.x;
+        double dy = targetCenter.y - eyePos.y;
+        double dz = targetCenter.z - eyePos.z;
+        double horizontalDist = Math.sqrt(dx * dx + dz * dz);
+
+        float targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        float targetPitch = (float) (-Math.toDegrees(Math.atan2(dy, horizontalDist)));
+
+        float currentYaw = client.player.getYRot();
+        float currentPitch = client.player.getXRot();
+
+        float maxStep = 10.0f; // 한 틱당 회전 속도 (낮을수록 더 부드럽게 회전)
+        float nextYaw = currentYaw + Mth.clamp(Mth.wrapDegrees(targetYaw - currentYaw), -maxStep, maxStep);
+        float nextPitch = currentPitch + Mth.clamp(targetPitch - currentPitch, -maxStep, maxStep);
+
+        client.player.setYRot(nextYaw);
+        client.player.setXRot(nextPitch);
     }
 
     private static void releaseIfHeld(Minecraft client) {
