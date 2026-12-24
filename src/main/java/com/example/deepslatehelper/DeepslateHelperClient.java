@@ -18,7 +18,7 @@ public final class DeepslateHelperClient implements ClientModInitializer {
     private static KeyMapping toggleKey;
     private static KeyMapping stopKey;
     private static boolean enabled = false;
-    private static boolean wasHoldingAttack = false;
+    private static boolean modHolding = false;
 
     @Override
     public void onInitializeClient() {
@@ -42,12 +42,12 @@ public final class DeepslateHelperClient implements ClientModInitializer {
         while (toggleKey.consumeClick()) {
             enabled = !enabled;
             if (!enabled) {
-                releaseAttack(client);
+                releaseIfHeld(client);
             }
         }
         while (stopKey.consumeClick()) {
             enabled = false;
-            releaseAttack(client);
+            releaseIfHeld(client);
         }
 
         if (!enabled) {
@@ -55,29 +55,33 @@ public final class DeepslateHelperClient implements ClientModInitializer {
         }
 
         if (client.player == null || client.level == null) {
-            releaseAttack(client);
+            releaseIfHeld(client);
             return;
         }
 
-        boolean shouldMine = false;
+        boolean lookingAtDeepslate = false;
         if (client.hitResult instanceof BlockHitResult hit
                 && client.hitResult.getType() == HitResult.Type.BLOCK) {
             var state = client.level.getBlockState(hit.getBlockPos());
-            shouldMine = state.is(Blocks.COBBLED_DEEPSLATE) || state.is(Blocks.DEEPSLATE);
+            lookingAtDeepslate = state.is(Blocks.COBBLED_DEEPSLATE) || state.is(Blocks.DEEPSLATE);
         }
 
-        if (shouldMine) {
-            client.options.keyAttack.setDown(true);
-            wasHoldingAttack = true;
-        } else if (wasHoldingAttack) {
-            releaseAttack(client);
+        if (lookingAtDeepslate) {
+            if (!modHolding) {
+                client.options.keyAttack.setDown(true);
+                modHolding = true;
+            }
+        } else {
+            releaseIfHeld(client);
         }
     }
 
-    private static void releaseAttack(Minecraft client) {
-        if (client != null && client.options != null && wasHoldingAttack) {
-            client.options.keyAttack.setDown(false);
+    private static void releaseIfHeld(Minecraft client) {
+        if (modHolding) {
+            if (client != null && client.options != null) {
+                client.options.keyAttack.setDown(false);
+            }
+            modHolding = false;
         }
-        wasHoldingAttack = false;
     }
 }
