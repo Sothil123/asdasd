@@ -41,9 +41,17 @@ public final class DeepslateHelperClient implements ClientModInitializer {
     private static void tick(Minecraft client) {
         while (toggleKey.consumeClick()) {
             enabled = !enabled;
+            if (!enabled) {
+                releaseAttack(client);
+            }
         }
         while (stopKey.consumeClick()) {
             enabled = false;
+            releaseAttack(client);
+        }
+
+        if (!enabled) {
+            return;
         }
 
         if (client.player == null || client.level == null) {
@@ -52,14 +60,18 @@ public final class DeepslateHelperClient implements ClientModInitializer {
         }
 
         boolean shouldMine = false;
-        if (enabled && client.hitResult instanceof BlockHitResult hit
+        if (client.hitResult instanceof BlockHitResult hit
                 && client.hitResult.getType() == HitResult.Type.BLOCK) {
-            shouldMine = client.level.getBlockState(hit.getBlockPos()).is(Blocks.COBBLED_DEEPSLATE);
+            var state = client.level.getBlockState(hit.getBlockPos());
+            shouldMine = state.is(Blocks.COBBLED_DEEPSLATE) || state.is(Blocks.DEEPSLATE);
         }
 
-        // Uses Minecraft's ordinary attack input; it does not send custom packets or bypass server checks.
-        client.options.keyAttack.setDown(shouldMine);
-        wasHoldingAttack = shouldMine;
+        if (shouldMine) {
+            client.options.keyAttack.setDown(true);
+            wasHoldingAttack = true;
+        } else if (wasHoldingAttack) {
+            releaseAttack(client);
+        }
     }
 
     private static void releaseAttack(Minecraft client) {
