@@ -135,8 +135,9 @@ public final class DeepslateHelperClient implements ClientModInitializer {
         float currentPitch = client.player.getXRot();
 
         float maxStep = 10.0f; // 한 틱당 회전 속도 (낮을수록 더 부드럽게 회전)
-        float nextYaw = currentYaw + Mth.clamp(Mth.wrapDegrees(targetYaw - currentYaw), -maxStep, maxStep);
-        float nextPitch = currentPitch + Mth.clamp(targetPitch - currentPitch, -maxStep, maxStep);
+        float nextYaw = currentYaw + Math.max(-maxStep, Math.min(maxStep, Mth.wrapDegrees(targetYaw - currentYaw)));
+float nextPitch = currentPitch + Math.max(-maxStep, Math.min(maxStep, targetPitch - currentPitch));
+
 
         client.player.setYRot(nextYaw);
         client.player.setXRot(nextPitch);
